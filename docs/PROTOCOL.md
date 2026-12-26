@@ -219,7 +219,7 @@ same topic.
 | `0x2E5A` | soft-stool burial | `01 01` / `01 00` | confirmed |
 | `0x3C5A` | burial delay | `01` + minutes | confirmed |
 | `0x055A` | child lock | `01 01` / `01 00` | confirmed (heartbeat offset 12 flips with the command) |
-| `0x335A` | kitty mode | `01 01` / `01 00` | confirmed (heartbeat offset 3 flips with the command) |
+| `0x335A` | kitty mode | `01 01` / `01 00` | confirmed (heartbeat offset 3 flips with the command; enabling kitty forces manual mode (byte 11 0→1, hand icon) and disabling it restores the previous mode) |
 | `0x245A` | info query | `01`; the reply carries signal text and the Wi-Fi network name | confirmed (reply `00 2d 35 31 00 <SSID>` = signal `-51` dBm + SSID) |
 | `0x0D5A` | set clock | `00`, year−2000, month, day, ISO weekday, hh, mm, ss | confirmed (12:47 local; box ACKs with kind=2, body `0000`, and the next heartbeat reads the new time) |
 
