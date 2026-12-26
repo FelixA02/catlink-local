@@ -172,6 +172,19 @@ def build_state(raw, prev):
     state_raw = raw.get("state_raw")
     occ = raw.get("occupied_raw")
     state = dict(prev) if prev else {}
+    # Night hours are only meaningful while night mode is on: when off the box
+    # leaves byte 20 at a sentinel (0xEF / 239 seen on 04.26; 0xa8 once on 04.22)
+    # and byte 22 at whatever was last set. Publish null instead of a fake hour.
+    if raw.get("night_mode"):
+        night_start, night_start_min = raw.get("night_start"), raw.get("night_start_min")
+        night_end, night_end_min = raw.get("night_end"), raw.get("night_end_min")
+        if not (isinstance(night_start, int) and isinstance(night_end, int)
+                and 0 <= night_start <= 23 and 0 <= night_end <= 23
+                and isinstance(night_start_min, int) and isinstance(night_end_min, int)
+                and 0 <= night_start_min <= 59 and 0 <= night_end_min <= 59):
+            night_start = night_start_min = night_end = night_end_min = None
+    else:
+        night_start = night_start_min = night_end = night_end_min = None
     state.update({
         "state": STATES.get(state_raw, "unknown_%s" % state_raw),
         "cleaning": bool(state_raw == 1),
@@ -180,10 +193,10 @@ def build_state(raw, prev):
         "litter_type": LITTER_TYPES.get(raw.get("litter_type_raw"), "unknown"),
         "clean_delay": raw.get("clean_delay"),
         "night_mode": raw.get("night_mode"),
-        "night_start": raw.get("night_start"),
-        "night_start_min": raw.get("night_start_min"),
-        "night_end": raw.get("night_end"),
-        "night_end_min": raw.get("night_end_min"),
+        "night_start": night_start,
+        "night_start_min": night_start_min,
+        "night_end": night_end,
+        "night_end_min": night_end_min,
         "light": raw.get("light"),
         "sound": raw.get("sound"),
         "continuous": raw.get("continuous"),
@@ -278,6 +291,28 @@ def _mode_body(payload):
     return m
 
 
+def _scheduled_body(payload):
+    """Scheduled mode: 'N|hh:mm:mask|hh:mm:mask|...' -> 01 02 + count + hh mm mask per slot.
+    The slot table is never invented: the caller supplies every slot explicitly."""
+    parts = payload.strip().split("|")
+    try:
+        count = int(parts[0])
+    except (ValueError, IndexError):
+        raise ValueError("scheduled payload must start with the slot count") from None
+    if count != len(parts) - 1 or not 1 <= count <= 8:
+        raise ValueError("scheduled payload slot count does not match its slots")
+    out = bytearray([0x01, 0x02, count])
+    for slot in parts[1:]:
+        m = re.fullmatch(r"(\d{1,2}):(\d{1,2}):(\d+)", slot)
+        if m is None:
+            raise ValueError("scheduled slots must be hh:mm:mask")
+        hh, mm, mask = (int(v) for v in m.groups())
+        if not (0 <= hh <= 23 and 0 <= mm <= 59 and 0 <= mask <= 255):
+            raise ValueError("scheduled slot out of range")
+        out += bytes([hh, mm, mask])
+    return bytes(out)
+
+
 def _litter_body(payload):
     m = {"bentonite": b"\x01\x00", "mixed": b"\x01\x02"}.get(payload.strip().lower())
     if m is None:
@@ -320,4 +355,7 @@ COMMANDS = {
     "kitty":          CMD(0x335A, "live", _onoff_body),
     "set_clock":      CMD(CLOCK_COMMAND, "live", _clock_body),
     "night_mode":     CMD(0x0E5A, "live", _night_body),
+    # Scheduled mode: the payload carries the full slot table explicitly
+    # ('4|8:0:127|12:0:127|16:0:127|20:0:127'); no HA entity, triggered by MQTT only.
+    "scheduled_mode": CMD(0x045A, "live", _scheduled_body),
 }

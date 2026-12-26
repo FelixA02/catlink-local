@@ -166,6 +166,18 @@ class BuildStateTests(unittest.TestCase):
         self.assertEqual((st["cleaning"], st["occupied"]), (False, True))
         self.assertIs(self.state(occ=0x22)["occupied"], True)
 
+    def test_night_hours_only_while_on(self):
+        # Off: hours are meaningless (byte 20 reads the 0xEF sentinel on 04.26).
+        st = self.state(night=0, night_start=239, night_end=6)
+        self.assertEqual((st["night_start"], st["night_start_min"], st["night_end"], st["night_end_min"]),
+                         (None, None, None, None))
+        # On with valid hours/minutes: published as read.
+        body = bytearray(v.heartbeat_body(night=1, night_start=22, night_end=6))
+        body[21], body[23] = 0, 0
+        st = p.build_state(p.decode_heartbeat(bytes(body)), None)
+        self.assertEqual((st["night_start"], st["night_start_min"], st["night_end"], st["night_end_min"]),
+                         (22, 0, 6, 0))
+
     def test_clock_formatting_and_guard(self):
         self.assertEqual(self.state(clock_h=9, clock_m=5)["box_clock"], "09:05")
         self.assertNotIn("box_clock", self.state(clock_h=24, clock_m=0))
@@ -315,6 +327,19 @@ class NightBodyTests(unittest.TestCase):
         for bad in ("ON", "22-06", "24:00-06:00", "22:60-06:00", "22:00", ""):
             with self.assertRaises(ValueError, msg=bad):
                 p.COMMANDS["night_mode"].builder(bad)
+
+
+class ScheduledBodyTests(unittest.TestCase):
+    def test_scheduled_table(self):
+        self.assertEqual(p.COMMANDS["scheduled_mode"].command, 0x045A)
+        self.assertEqual(p.COMMANDS["scheduled_mode"].gate, "live")
+        self.assertEqual(p.COMMANDS["scheduled_mode"].builder("4|8:0:127|12:0:127|16:0:127|20:0:127"),
+                         bytes([1, 2, 4, 8, 0, 127, 12, 0, 127, 16, 0, 127, 20, 0, 127]))
+
+    def test_scheduled_rejects_bad_payloads(self):
+        for bad in ("4|8:0:127", "0", "24:0:127", "4|8:0:256|12:0:127|16:0:127|20:0:127", ""):
+            with self.assertRaises(ValueError, msg=bad):
+                p.COMMANDS["scheduled_mode"].builder(bad)
 
 
 class OffsetTests(unittest.TestCase):

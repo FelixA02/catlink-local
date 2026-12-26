@@ -48,9 +48,9 @@ What works:
   cats apart it says so and asks for a kitchen-scale weigh-in ([docs/DESIGN.md](docs/DESIGN.md))
 
 What does not:
-- **scheduled** mode cannot be set (it needs a slot table the gateway will not invent); night mode is
-  set via the HA "Night mode" switch (ON carries the quiet-hours window in its payload, default
-  22:00-06:00)
+- scheduled mode is set via the MQTT-only `scheduled_mode` command, whose payload carries the full
+  slot table explicitly (no HA entity; the gateway never invents a table); night mode is set via the
+  HA "Night mode" switch (ON carries the quiet-hours window in its payload, default 22:00-06:00)
 - the box clock is set by the "Set clock" button (HA `set_clock`, `0x0D5A`, local time from
   `CATLINK_TIMEZONE`, default `America/Toronto`); it is not set automatically on connect
 - child lock and kitty mode have no readback (switches are optimistic)

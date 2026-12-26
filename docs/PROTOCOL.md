@@ -209,7 +209,7 @@ same topic.
 | `0x015A` | pause | `01 00` | confirmed |
 | `0x015A` | cancel | `01 08` | confirmed |
 | `0x015A` | level litter | `01 04` | confirmed |
-| `0x045A` | mode | `01 00` automatic, `01 01` manual; scheduled = `01 02` + slot count + `hh mm mask` per slot | confirmed (scheduled observed, not sent by the gateway) |
+| `0x045A` | mode | `01 00` automatic, `01 01` manual; scheduled = `01 02` + slot count + `hh mm mask` per slot | confirmed (scheduled sent with the box's own slot table; heartbeat read back mode 2, then manual read back mode 1) |
 | `0x085A` | clean delay | `01` + minutes (app offers 1, 3, 5, 7, 10) | confirmed |
 | `0x285A` | litter type | `01 00` bentonite, `01 02` mixed | confirmed |
 | `0x0E5A` | night mode | `01 00` off; `01 01 hh mm hh mm` on with start and end | confirmed (sent 22:00-06:00; next heartbeat read back bytes 19-23 as `01 16 00 06 00`; OFF acknowledged) |
