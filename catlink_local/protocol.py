@@ -93,7 +93,9 @@ HEARTBEAT_FIELDS = [
     HFIELD(17, "scale_cg", "u8"),
     HFIELD(19, "night_mode", "onoff"),      # 0x0e5a
     HFIELD(20, "night_start", "u8"),        # quiet-hours start hour (low confidence; see docs/PROTOCOL.md)
+    HFIELD(21, "night_start_min", "u8"),    # quiet-hours start minute
     HFIELD(22, "night_end", "u8"),          # quiet-hours end hour (low confidence)
+    HFIELD(23, "night_end_min", "u8"),      # quiet-hours end minute
     HFIELD(26, "wifi_rssi", "s8"),          # Wi-Fi RSSI, signed dBm. Fixed offset.
     HFIELD(SLOT_COUNT_OFFSET, "slot_count", "u8"),
     HFIELD(41, "touch_raw", "u8"),          # shifts with slot count; used by the movement interlock
@@ -179,7 +181,9 @@ def build_state(raw, prev):
         "clean_delay": raw.get("clean_delay"),
         "night_mode": raw.get("night_mode"),
         "night_start": raw.get("night_start"),
+        "night_start_min": raw.get("night_start_min"),
         "night_end": raw.get("night_end"),
+        "night_end_min": raw.get("night_end_min"),
         "light": raw.get("light"),
         "sound": raw.get("sound"),
         "continuous": raw.get("continuous"),
@@ -215,6 +219,21 @@ def build_box_frame(command, body, box_mac_bytes):
 #   "live"   -> pause/cancel + all settings: session-live+subscribed only
 # All generic selectors.
 CMD = collections.namedtuple("Cmd", "command gate builder")
+
+
+def _night_body(payload):
+    """Night mode: 'OFF' -> 01 00; 'HH:MM-HH:MM' -> 01 01 sh sm eh em. Hours are never invented:
+    the HA switch's payload_on carries them explicitly."""
+    p = payload.strip()
+    if p.upper() in ("OFF", "0", "FALSE"):
+        return b"\x01\x00"
+    m = re.fullmatch(r"(\d{1,2}):(\d{2})-(\d{1,2}):(\d{2})", p)
+    if m is None:
+        raise ValueError("night mode payload must be OFF or HH:MM-HH:MM")
+    sh, sm, eh, em = (int(v) for v in m.groups())
+    if not (0 <= sh <= 23 and 0 <= eh <= 23 and 0 <= sm <= 59 and 0 <= em <= 59):
+        raise ValueError("night mode hours/minutes out of range")
+    return bytes([0x01, 0x01, sh, sm, eh, em])
 
 
 def _onoff_body(payload):
@@ -300,6 +319,5 @@ COMMANDS = {
     "child_lock":     CMD(0x055A, "live", _onoff_body),
     "kitty":          CMD(0x335A, "live", _onoff_body),
     "set_clock":      CMD(CLOCK_COMMAND, "live", _clock_body),
-    # Night mode: OFF is 0x0e5a 0100. ON needs start/end hours; not exposed as a plain switch here to
-    # avoid synthesising hours. A future HA number/time pair can add it via this same table.
+    "night_mode":     CMD(0x0E5A, "live", _night_body),
 }

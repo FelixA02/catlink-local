@@ -301,6 +301,22 @@ class ClockBodyTests(unittest.TestCase):
         self.assertEqual(p.COMMANDS["set_clock"].gate, "live")
 
 
+class NightBodyTests(unittest.TestCase):
+    def test_night_on_off(self):
+        self.assertEqual(p.COMMANDS["night_mode"].command, 0x0E5A)
+        self.assertEqual(p.COMMANDS["night_mode"].gate, "live")
+        self.assertEqual(p.COMMANDS["night_mode"].builder("OFF"), b"\x01\x00")
+        self.assertEqual(p.COMMANDS["night_mode"].builder("22:00-06:00"),
+                         bytes([1, 1, 22, 0, 6, 0]))
+        self.assertEqual(p.COMMANDS["night_mode"].builder("23:30-07:45"),
+                         bytes([1, 1, 23, 30, 7, 45]))
+
+    def test_night_rejects_bad_payloads(self):
+        for bad in ("ON", "22-06", "24:00-06:00", "22:60-06:00", "22:00", ""):
+            with self.assertRaises(ValueError, msg=bad):
+                p.COMMANDS["night_mode"].builder(bad)
+
+
 class OffsetTests(unittest.TestCase):
     def test_resolved_offset_table(self):
         table = [(1, 4, 1), (10, 5, 10), (26, 5, 26), (28, 5, 28), (40, 5, 40), (41, 4, 41), (41, 5, 44),

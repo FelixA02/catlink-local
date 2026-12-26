@@ -1848,6 +1848,13 @@ def command_discovery():
         optimistic_switch("child_lock", "Child lock"),
         optimistic_switch("kitty", "Kitty mode"),
         button("set_clock", "Set clock", "mdi:clock-sync"),
+        # Night mode: ON carries the quiet-hours window explicitly in its payload (the box needs
+        # HH:MM-HH:MM); OFF is 0x0e5a 01 00. Edit payload_on here to change the default window.
+        ("switch", "night_mode", {**base("night_mode", "Night mode"),
+                                  "payload_on": "22:00-06:00", "payload_off": "OFF",
+                                  "state_topic": STATE_TOPIC,
+                                  "value_template": "{{ 'ON' if value_json.night_mode else 'OFF' }}",
+                                  "icon": "mdi:weather-night"}),
         # Gateway-internal (never reaches the box): after a full litter change with the box power-cycled
         # on an EMPTY drum, drop the carried re-zero offset. Its topic is subscribed in both builds.
         button("litter_reset", "Litter reset (scale zeroed empty)", "mdi:scale-off"),

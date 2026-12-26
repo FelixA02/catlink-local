@@ -49,7 +49,8 @@ What works:
 
 What does not:
 - **scheduled** mode cannot be set (it needs a slot table the gateway will not invent); night mode is
-  read-only
+  set via the HA "Night mode" switch (ON carries the quiet-hours window in its payload, default
+  22:00-06:00)
 - the box clock is set by the "Set clock" button (HA `set_clock`, `0x0D5A`, local time from
   `CATLINK_TIMEZONE`, default `America/Toronto`); it is not set automatically on connect
 - child lock and kitty mode have no readback (switches are optimistic)
