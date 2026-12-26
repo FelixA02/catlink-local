@@ -195,8 +195,8 @@ the same moment. **observed** (once). Logged as `drawer_event`, not interpreted.
 
 ### Time request `0x2A5A` (`TIME_REQ_COMMAND`)
 
-Body `01 00`, seen once and never retried. The gateway does not answer it.
-**observed**
+Body `01 00`, seen on reconnect (and once earlier). The gateway does not
+answer it; the clock is set instead with `0x0D5A` (see Commands). **observed**
 
 ## 6. Commands to the box
 
@@ -221,7 +221,7 @@ same topic.
 | `0x055A` | child lock | `01 01` / `01 00` | observed (acknowledged; no readback) |
 | `0x335A` | kitty mode | `01 01` / `01 00` | observed (acknowledged; no readback) |
 | `0x245A` | info query | `01`; the reply carries signal text and the Wi-Fi network name | observed (not sent by the gateway) |
-| `0x0D5A` | set clock | calendar fields: year−2000, month, day, weekday, hh, mm, ss | unverified (reference only; not sent) |
+| `0x0D5A` | set clock | `00`, year−2000, month, day, ISO weekday, hh, mm, ss | confirmed (12:47 local; box ACKs with kind=2, body `0000`, and the next heartbeat reads the new time) |
 
 ## 7. Behaviour notes
 

@@ -11,7 +11,9 @@ Frame envelope (every frame in both directions):
 FC header up to the checksum. Body byte 0 is 01 in every frame seen from this box.
 """
 import collections
+import datetime
 import re
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 # ----------------------------------------------------------------------------------------------------
 # Envelope + frame selectors (generic; no device identifiers)
@@ -26,6 +28,8 @@ CLEAN_END_COMMAND = 0x0B5A      # body 0100 automatic clean, 0101 button/app, 01
 TIME_REQ_COMMAND = 0x2A5A
 DRAWER_EVENT_COMMAND = 0x295A   # body 0101 seen at waste-drawer reinsertion; known + logged, not
                                 # interpreted (nor is the heartbeat byte that flips with it)
+CLOCK_COMMAND = 0x0D5A          # body: 00, year-2000, month, day, ISO weekday, hh, mm, ss
+                                # (verified against a real ACK in gillohner/catlink-controller)
 
 # The box's own command-topic subscription: /ext/rrpc/+/{productKey}/{deviceName}/user/function/down_cmd.
 # The gateway learns {pk}/{dn} from it at runtime; they are never configured or stored.
@@ -131,7 +135,7 @@ def decode_heartbeat(body):
     if len(body) <= SLOT_COUNT_OFFSET:
         return {"valid": False, "reason": "short_body"}
     slots = body[SLOT_COUNT_OFFSET]
-    if slots not in KNOWN_SLOT_COUNTS or len(body) != 52 + 3 * slots:
+    if slots not in KNOWN_SLOT_COUNTS or len(body) < 52 + 3 * slots:
         return {"valid": False, "reason": "unknown_layout", "slot_count": slots, "body_len": len(body)}
     raw = {}
     covered = set()
@@ -226,6 +230,27 @@ def _const(body):
     return lambda payload: body
 
 
+# Set by the gateway from CATLINK_TIMEZONE at startup. Kept in protocol.py so the
+# routing table stays in one place; _clock_body refuses to guess a zone.
+CLOCK_ZONE = None
+
+
+def clock_body(when):
+    """Clock-set body for an aware datetime: 00, year-2000, month, day, ISO weekday, hh, mm, ss."""
+    if when.tzinfo is None or when.utcoffset() is None:
+        raise ValueError("clock body requires an aware datetime")
+    if not 2000 <= when.year <= 2255:
+        raise ValueError("year does not fit the clock protocol")
+    return bytes((0, when.year - 2000, when.month, when.day,
+                  when.isoweekday(), when.hour, when.minute, when.second))
+
+
+def _clock_body(payload):
+    if CLOCK_ZONE is None:
+        raise ValueError("CATLINK_TIMEZONE is not set")
+    return clock_body(datetime.datetime.now(CLOCK_ZONE))
+
+
 def _mode_body(payload):
     # Scheduled is intentionally NOT settable here: it needs a slot table that is not synthesised.
     m = {"automatic": b"\x01\x00", "auto": b"\x01\x00", "manual": b"\x01\x01"}.get(payload.strip().lower())
@@ -274,6 +299,7 @@ COMMANDS = {
     "burial_minutes": CMD(0x3C5A, "live", _burial_minutes_body),
     "child_lock":     CMD(0x055A, "live", _onoff_body),
     "kitty":          CMD(0x335A, "live", _onoff_body),
+    "set_clock":      CMD(CLOCK_COMMAND, "live", _clock_body),
     # Night mode: OFF is 0x0e5a 0100. ON needs start/end hours; not exposed as a plain switch here to
     # avoid synthesising hours. A future HA number/time pair can add it via this same table.
 }

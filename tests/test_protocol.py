@@ -95,9 +95,12 @@ class HeartbeatDecodeTests(unittest.TestCase):
         for slots in (3, 6):
             raw = p.decode_heartbeat(v.heartbeat_body(slots=slots))
             self.assertEqual((raw["valid"], raw["reason"], raw["slot_count"]), (False, "unknown_layout", slots))
-        body = v.heartbeat_body(slots=4) + b"\x00"
-        raw = p.decode_heartbeat(body)
-        self.assertEqual((raw["valid"], raw["reason"], raw["body_len"]), (False, "unknown_layout", 65))
+        # Firmware 04.26+ appends 2 bytes (66-byte body for 4 slots): known offsets still
+        # decode; the extra bytes surface via the unmapped diagnostic, not a rejection.
+        raw = p.decode_heartbeat(v.heartbeat_body(slots=4) + b"\x06\x01")
+        self.assertTrue(raw["valid"])
+        self.assertEqual(raw["_unmapped"]["64"], 6)
+        self.assertEqual(raw["_unmapped"]["65"], 1)
         body = bytearray(v.heartbeat_body(slots=4))
         body[28] = 5     # says 5 slots but is 4-slot sized
         self.assertEqual(p.decode_heartbeat(bytes(body))["reason"], "unknown_layout")
@@ -275,6 +278,27 @@ class CommandBuilderTests(unittest.TestCase):
         self.assertEqual(self.build("litter_type", "MIXED"), b"\x01\x02")
         with self.assertRaises(ValueError):
             self.build("litter_type", "silica")
+
+
+class ClockBodyTests(unittest.TestCase):
+    def test_clock_body_matches_observed_command(self):
+        # 2026-12-26 is a Saturday (ISO weekday 6); 12:47 EST.
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+        when = datetime(2026, 12, 26, 12, 47, 46, tzinfo=ZoneInfo("America/Toronto"))
+        self.assertEqual(p.clock_body(when), bytes([0, 26, 12, 26, 6, 12, 47, 46]))
+
+    def test_clock_body_rejects_naive_and_out_of_range(self):
+        from datetime import datetime
+        with self.assertRaises(ValueError):
+            p.clock_body(datetime(2026, 12, 26, 12, 47, 46))
+        from zoneinfo import ZoneInfo
+        with self.assertRaises(ValueError):
+            p.clock_body(datetime(1999, 12, 26, 12, 47, 46, tzinfo=ZoneInfo("UTC")))
+
+    def test_set_clock_registered_live_gated(self):
+        self.assertEqual(p.COMMANDS["set_clock"].command, 0x0D5A)
+        self.assertEqual(p.COMMANDS["set_clock"].gate, "live")
 
 
 class OffsetTests(unittest.TestCase):

@@ -50,8 +50,8 @@ What works:
 What does not:
 - **scheduled** mode cannot be set (it needs a slot table the gateway will not invent); night mode is
   read-only
-- the box clock is never set; it was hours off on the tested box, so the box's own schedule and night
-  hours run on the wrong time
+- the box clock is set by the "Set clock" button (HA `set_clock`, `0x0D5A`, local time from
+  `CATLINK_TIMEZONE`, default `America/Toronto`); it is not set automatically on connect
 - child lock and kitty mode have no readback (switches are optimistic)
 - deodorant level and error/anti-pinch are not mapped
 - the box does not clean after a visit on its own once it is off the cloud; an example HA automation

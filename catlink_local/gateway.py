@@ -57,6 +57,7 @@ from .cats import CatTracker, display_name, v2_path_for
 from .log import configure as configure_log
 from .log import log
 from .mqtt_min import MAX_PACKET, HaMqtt, encode_length
+from . import protocol as protocol_mod
 from .protocol import (CLEAN_END_COMMAND, COMMAND_TOPIC_RE, COMMANDS, DRAWER_EVENT_COMMAND,
                        HEARTBEAT_COMMAND, TIME_REQ_COMMAND, VISIT_COMMAND, build_box_frame, build_state,
                        decode_heartbeat, frame_fields)
@@ -110,6 +111,8 @@ def configure(cfg):
     BOX_BIND = (cfg.box_bind_ip, cfg.box_bind_port)
     BOX_MAC_BYTES = cfg.box_mac_bytes
     COMMANDS_ENABLED = bool(cfg.commands)
+    from zoneinfo import ZoneInfo
+    protocol_mod.CLOCK_ZONE = ZoneInfo(cfg.timezone)
     DISCOVERY_PREFIX = cfg.discovery_prefix
     BASE = cfg.base
     NODE = cfg.node
@@ -1844,6 +1847,7 @@ def command_discovery():
         switch("burial", "Soft-stool burial"),
         optimistic_switch("child_lock", "Child lock"),
         optimistic_switch("kitty", "Kitty mode"),
+        button("set_clock", "Set clock", "mdi:clock-sync"),
         # Gateway-internal (never reaches the box): after a full litter change with the box power-cycled
         # on an EMPTY drum, drop the carried re-zero offset. Its topic is subscribed in both builds.
         button("litter_reset", "Litter reset (scale zeroed empty)", "mdi:scale-off"),
