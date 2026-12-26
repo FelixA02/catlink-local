@@ -358,4 +358,7 @@ COMMANDS = {
     # Scheduled mode: the payload carries the full slot table explicitly
     # ('4|8:0:127|12:0:127|16:0:127|20:0:127'); no HA entity, triggered by MQTT only.
     "scheduled_mode": CMD(0x045A, "live", _scheduled_body),
+    # Info query: read-only, reply carries signal text + Wi-Fi network name.
+    # MQTT-only, no HA entity.
+    "info_query":     CMD(0x245A, "live", _const(b"\x01")),
 }
