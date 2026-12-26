@@ -74,6 +74,11 @@ def xor_of(data):
 #     error                 (fault / anti-pinch / safety trip)
 #     child_lock            (0x055a command exists; no heartbeat byte identified)
 #     kitty                 (0x335a command exists; no heartbeat byte identified)
+#   Candidates from a passive sweep of 35 valid 4-slot heartbeats (2026-12-26), NOT mapped (one
+#   transition each): offset 53 read 1 while the box clock was wrong and flipped to 4 on the first
+#   heartbeat after the clock was set (possible clock-valid / timezone field); offset 57 read 0 only
+#   in the single state=1 (cleaning) sample, 1 otherwise (possible busy/ready flag). All other
+#   unmapped bytes were constant over the sweep. Re-check after toggling child_lock / kitty / deodorant.
 #   These stay unexposed until a byte is confirmed. Meanwhile their state still reaches the log: the full
 #   heartbeat hex is logged every ~100 s, and the diagnostic "unmapped bytes" entity surfaces any byte
 #   not covered by the table, so an event can be caught and mapped from history.
