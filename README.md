@@ -53,7 +53,6 @@ What does not:
   HA "Night mode" switch (ON carries the quiet-hours window in its payload, default 22:00-06:00)
 - the box clock is set by the "Set clock" button (HA `set_clock`, `0x0D5A`, local time from
   `CATLINK_TIMEZONE`, default `America/Toronto`); it is not set automatically on connect
-- child lock and kitty mode have no readback (switches are optimistic)
 - deodorant level and error/anti-pinch are not mapped
 - the box does not clean after a visit on its own once it is off the cloud; an example HA automation
   does it instead ([examples/homeassistant/automation_auto_clean.yaml](examples/homeassistant/automation_auto_clean.yaml))

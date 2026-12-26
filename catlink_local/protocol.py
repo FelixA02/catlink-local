@@ -72,8 +72,8 @@ def xor_of(data):
 #     deodorant             (deodorant/scent cartridge low)
 #     litter_low            (litter level low)
 #     error                 (fault / anti-pinch / safety trip)
-#     child_lock            (0x055a command exists; no heartbeat byte identified)
-#     kitty                 (0x335a command exists; no heartbeat byte identified)
+#   child_lock and kitty readbacks confirmed 2026-12-26: heartbeat offsets 12 and 3 flip with
+#   the 0x055a / 0x335a commands (ON and OFF both directions).
 #   Candidates from a passive sweep of 35 valid 4-slot heartbeats (2026-12-26), NOT mapped (one
 #   transition each): offset 53 read 1 while the box clock was wrong and flipped to 4 on the first
 #   heartbeat after the clock was set (possible clock-valid / timezone field); offset 57 read 0 only
@@ -86,6 +86,8 @@ HFIELD = collections.namedtuple("HField", "offset name kind")
 HEARTBEAT_FIELDS = [
     HFIELD(1, "litter_type_raw", "u8"),     # 0x285a: 0 bentonite, 2 mixed
     HFIELD(2, "state_raw", "u8"),           # 0 idle,1 running,2 interrupted,3 paused,4 cancelling
+    HFIELD(3, "kitty", "onoff"),            # 0x335a; readback confirmed (flips with the command)
+    HFIELD(12, "child_lock", "onoff"),      # 0x055a; readback confirmed (flips with the command)
     HFIELD(7, "clean_delay", "u8"),         # minutes (0x085a)
     HFIELD(8, "occupied_raw", "u8"),        # 0x26 occupied, else 00 (0x22 seen once at an interruption)
     HFIELD(10, "bin_full", "onoff"),        # waste bin full (IR curtain); box refuses to clean while 1.
@@ -204,6 +206,8 @@ def build_state(raw, prev):
         "night_end_min": night_end_min,
         "light": raw.get("light"),
         "sound": raw.get("sound"),
+        "kitty": raw.get("kitty"),
+        "child_lock": raw.get("child_lock"),
         "continuous": raw.get("continuous"),
         "burial": raw.get("burial"),
         "burial_minutes": raw.get("burial_minutes"),

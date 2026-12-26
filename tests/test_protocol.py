@@ -178,6 +178,17 @@ class BuildStateTests(unittest.TestCase):
         self.assertEqual((st["night_start"], st["night_start_min"], st["night_end"], st["night_end_min"]),
                          (22, 0, 6, 0))
 
+    def test_child_lock_and_kitty_readback(self):
+        body = bytearray(v.heartbeat_body())
+        st = p.build_state(p.decode_heartbeat(bytes(body)), None)
+        self.assertIs(st["child_lock"], False)
+        self.assertIs(st["kitty"], False)
+        body[12] = 1
+        body[3] = 1
+        st = p.build_state(p.decode_heartbeat(bytes(body)), None)
+        self.assertIs(st["child_lock"], True)
+        self.assertIs(st["kitty"], True)
+
     def test_clock_formatting_and_guard(self):
         self.assertEqual(self.state(clock_h=9, clock_m=5)["box_clock"], "09:05")
         self.assertNotIn("box_clock", self.state(clock_h=24, clock_m=0))

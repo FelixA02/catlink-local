@@ -1811,12 +1811,6 @@ def command_discovery():
                     "value_template": "{{ 'ON' if value_json.%s else 'OFF' }}" % object_id})
         return ("switch", object_id, cfg)
 
-    def optimistic_switch(object_id, name):
-        # No heartbeat readback is mapped for these, so HA keeps the last commanded state.
-        cfg = base(object_id, name)
-        cfg.update({"payload_on": "ON", "payload_off": "OFF", "optimistic": True})
-        return ("switch", object_id, cfg)
-
     def select(object_id, name, options, tmpl):
         cfg = base(object_id, name)
         cfg.update({"options": options, "state_topic": STATE_TOPIC, "value_template": tmpl})
@@ -1845,8 +1839,8 @@ def command_discovery():
         switch("sound", "Notification sound"),
         switch("continuous", "Continuous cleaning"),
         switch("burial", "Soft-stool burial"),
-        optimistic_switch("child_lock", "Child lock"),
-        optimistic_switch("kitty", "Kitty mode"),
+        switch("child_lock", "Child lock"),
+        switch("kitty", "Kitty mode"),
         button("set_clock", "Set clock", "mdi:clock-sync"),
         # Night mode: ON carries the quiet-hours window explicitly in its payload (the box needs
         # HH:MM-HH:MM); OFF is 0x0e5a 01 00. Edit payload_on here to change the default window.

@@ -143,8 +143,8 @@ Offsets are given for 4 slots, with the 5-slot offset where it differs.
 | **58 / 61** | **burial delay, minutes** | follows `0x3C5A` | **confirmed** |
 | 60 / 63 | visit counter | +1 per visit report, not per clean; **resets to 0 when the drawer is put back** | confirmed |
 
-Not yet identified: deodorant level, litter low, error/anti-pinch, and readbacks for child lock and kitty
-mode (their commands are acknowledged, but no heartbeat byte was seen to change).
+Child lock and kitty mode readbacks were found 2026-12-26: heartbeat offsets 12 and 3 flip with
+their commands (both directions). Not yet identified: deodorant level, litter low, error/anti-pinch.
 
 ## 5. Event frames from the box
 
@@ -218,8 +218,8 @@ same topic.
 | `0x2F5A` | continuous cleaning | `01 01` / `01 00` | confirmed |
 | `0x2E5A` | soft-stool burial | `01 01` / `01 00` | confirmed |
 | `0x3C5A` | burial delay | `01` + minutes | confirmed |
-| `0x055A` | child lock | `01 01` / `01 00` | observed (acknowledged; no readback) |
-| `0x335A` | kitty mode | `01 01` / `01 00` | observed (acknowledged; no readback) |
+| `0x055A` | child lock | `01 01` / `01 00` | confirmed (heartbeat offset 12 flips with the command) |
+| `0x335A` | kitty mode | `01 01` / `01 00` | confirmed (heartbeat offset 3 flips with the command) |
 | `0x245A` | info query | `01`; the reply carries signal text and the Wi-Fi network name | confirmed (reply `00 2d 35 31 00 <SSID>` = signal `-51` dBm + SSID) |
 | `0x0D5A` | set clock | `00`, year−2000, month, day, ISO weekday, hh, mm, ss | confirmed (12:47 local; box ACKs with kind=2, body `0000`, and the next heartbeat reads the new time) |
 
