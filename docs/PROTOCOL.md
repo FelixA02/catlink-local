@@ -235,6 +235,9 @@ same topic.
   over many visits. Every clean that happened in that time was commanded (button, or a `0x015A` clean
   sent by the gateway). The reading is that, in automatic mode, the cloud sends the clean command after a
   visit report; hence the example automation. **observed**
+- **Scheduled mode fires.** With a single slot set (13:32, Saturday mask `0x40`), the box started a
+  clean at the slot minute (state `01` in the heartbeat at 13:32:02) and ended it with `0x0B5A`
+  body `01 00` about 65 s later, on firmware 04.26. **confirmed**
 - **Bin full blocks cleaning.** While byte 10 is `01` the light blinks and the box refuses to clean.
   **confirmed**
 - **Drawer out is not "emptied".** Pulling the drawer out and back says nothing about whether the bin
